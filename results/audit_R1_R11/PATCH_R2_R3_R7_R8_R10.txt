@@ -1,0 +1,333 @@
+==================== [R2 补充] 1,464 vs 1,579 溯源 ==================== 
+  L74:   sc_copy[, idx[2]] <- -Inf 
+  L75: } 
+  L76: meta$cluster_k7 <- cl_names[km7$cluster] 
+  L77:  
+  L78: # 1. Donor-level 配对 Pseudobulk 差异表达 (n = 10 患者) 
+  --- 
+  L153:   filter(region %in% c("Early", "Late")) %>% 
+  L154:   group_by(donor, region) %>% 
+  L155:   summarise(across(all_of(unname(score_cols)), \(x) mean(x, na.rm = TRUE)), .groups = "drop") 
+  L156:  
+  L157: module_comparison <- bind_rows(lapply(names(score_cols), function(nm) { 
+  --- 
+  L155:   summarise(across(all_of(unname(score_cols)), \(x) mean(x, na.rm = TRUE)), .groups = "drop") 
+  L156:  
+  L157: module_comparison <- bind_rows(lapply(names(score_cols), function(nm) { 
+  L158:   wide <- donor_score_tbl %>% 
+  L159:     select(donor, region, val = all_of(score_cols[[nm]])) %>% 
+  --- 
+  L174:   df_tmp <- data.frame(donor = meta$donor, region = meta$region, sc = sc[rownames(meta)]) %>% 
+  L175:     filter(region %in% c("Early", "Late")) %>% 
+  L176:     group_by(donor, region) %>% summarise(sc = mean(sc), .groups = "drop") %>% 
+  L177:     pivot_wider(names_from = region, values_from = sc) 
+  L178:   paired_summary(df_tmp$Late, df_tmp$Early, label = paste0("LOGO_drop_", drop_g)) 
+  --- 
+  L190: mde_dz_90 <- stats::power.t.test(n = length(donors), delta = NULL, sd = 1, sig.level = 0.05, power = 0.90, type = "paired")$delta 
+  L191:  
+  L192: mde_table <- bind_rows(pb_res, module_comparison) %>% 
+  L193:   mutate( 
+  L194:     mde_80_dz = mde_dz_80, mde_90_dz = mde_dz_90, 
+  --- 
+  L227: dpt_donor_cor <- meta %>% 
+  L228:   group_by(donor) %>% 
+  L229:   summarise( 
+  L230:     rho_no5_withinZ     = cor(dpt_no5, score_within_donor, method = "spearman", use = "complete.obs"), 
+  L231:     rho_no5_rank        = cor(dpt_no5, score_rank_ucell,   method = "spearman", use = "complete.obs"), 
+  --- 
+  L258: # 6. 状态限制分析 + CR2 Poisson + 单中介分解（已加固空列保护） 
+  L259: pb_st_rows <- list() 
+  L260: for (st in sort(unique(meta$cluster_k7))) { 
+  L261:   sub_m <- meta %>% filter(cluster_k7 == st & region %in% c("Early", "Late")) 
+  L262:   cnt_tbl <- sub_m %>% count(donor, region) %>% filter(n >= 5) %>% 
+  --- 
+  L259: pb_st_rows <- list() 
+  L260: for (st in sort(unique(meta$cluster_k7))) { 
+  L261:   sub_m <- meta %>% filter(cluster_k7 == st & region %in% c("Early", "Late")) 
+  L262:   cnt_tbl <- sub_m %>% count(donor, region) %>% filter(n >= 5) %>% 
+  L263:     pivot_wider(names_from = region, values_from = n) 
+  --- 
+  L267:       d_ok <- cnt_tbl$donor 
+  L268:       sc_w <- sub_m %>% filter(donor %in% d_ok) %>% group_by(donor, region) %>% 
+  L269:         summarise(m = mean(score_within_donor), .groups = "drop") %>% pivot_wider(names_from = region, values_from = m) 
+  L270:       pb_st_rows[[paste0(st, "_Mod")]] <- paired_summary(sc_w$Late, sc_w$Early, label = paste0(st, "|WithinDonorZ")) 
+  L271:       for (g in GENES5) { 
+  --- 
+  L281: cr2_rows <- list() 
+  L282: for (st in c("HomC", "EC", "RegC", "ProC", "FC")) { 
+  L283:   sub_m <- meta %>% filter(cluster_k7 == st & region %in% c("Early", "Late")) 
+  L284:   if (length(unique(sub_m$donor)) >= 4 && nrow(sub_m) >= 30) { 
+  L285:     sub_m$is_late <- as.integer(sub_m$region == "Late") 
+  --- 
+  L306:   filter(region %in% c("Early", "Late")) %>% 
+  L307:   group_by(donor, region) %>% 
+  L308:   summarise(mod = mean(score_within_donor), f_EC = mean(cluster_k7 == "EC"), 
+  L309:             f_HomC = mean(cluster_k7 == "HomC"), f_FC = mean(cluster_k7 == "FC"), .groups = "drop") %>% 
+  L310:   pivot_wider(names_from = region, values_from = c(mod, f_EC, f_HomC, f_FC)) %>% 
+  --- 
+  L307:   group_by(donor, region) %>% 
+  L308:   summarise(mod = mean(score_within_donor), f_EC = mean(cluster_k7 == "EC"), 
+  L309:             f_HomC = mean(cluster_k7 == "HomC"), f_FC = mean(cluster_k7 == "FC"), .groups = "drop") %>% 
+  L310:   pivot_wider(names_from = region, values_from = c(mod, f_EC, f_HomC, f_FC)) %>% 
+  L311:   mutate(d_mod = mod_Late - mod_Early, d_EC = f_EC_Late - f_EC_Early, 
+  --- 
+  L323:  
+  L324: write.csv(pb_res,            "output/tables/T2a_GSE104782_pseudobulk_5genes.csv", row.names = FALSE) 
+  L325: write.csv(module_comparison, "output/tables/T2b_GSE104782_module_score_comparison.csv", row.names = FALSE) 
+  L326: write.csv(mde_table,         "output/tables/T2c_GSE104782_MDE_precision.csv", row.names = FALSE) 
+  L327: write.csv(dpt_summary,       "output/tables/T2d_GSE104782_DPT_no5_summary.csv", row.names = FALSE) 
+  --- 
+
+==================== [R3 & R10] GSE114007 精确重算 ==================== 
+
+---------------------------------------------------------------------- 
+R11: GSE114007 年龄 45-60 岁重叠亚组逐样本明细 
+---------------------------------------------------------------------- 
+        gsm           title status age sex platform raw_5gene_z
+ GSM3130558       normal_10 Normal  46   M GPL18573     1.15344
+ GSM3130563           OA_05     OA  51   M GPL18573    -0.81919
+ GSM3130552       normal_04 Normal  52   F GPL18573     0.88803
+ GSM3130559           OA_01     OA  52   F GPL18573    -0.95680
+ GSM3130556       normal_08 Normal  56   M GPL18573     1.16639
+ GSM3130532 Normal_Cart_3_3 Normal  57   F GPL11154     0.91590
+ GSM3130560           OA_02     OA  57   F GPL18573    -1.21763
+ GSM3130562           OA_04     OA  60   M GPL18573    -0.67098 
+
+---------------------------------------------------------------------- 
+R3: GSE114007 残差化 Score 均值差 / CI / P / Cohen's d / AUC 统一审计 
+---------------------------------------------------------------------- 
+                              Method  Mean_OA Mean_Normal Delta_OA_minus_Normal Welch_CI_lo Welch_CI_hi
+    1_Mean_of_ZScored_Gene_Residuals -0.38721     0.43023              -0.81743    -1.27582    -0.35905
+ 2_Unscaled_Residual_of_Raw_Module_Z -0.29684     0.32982              -0.62666    -0.98016    -0.27315
+  3_ZScored_Residual_of_Raw_Module_Z -0.49252     0.54724              -1.03977    -1.62631    -0.45322
+   Welch_P Student_CI_lo Student_CI_hi  Student_P Cohens_d Empirical_AUC
+ 0.0010495      -1.26121      -0.37366 0.00064687  -1.2137       0.76111
+ 0.0011088      -0.96903      -0.28428 0.00069199  -1.2060       0.75556
+ 0.0011088      -1.60784      -0.47169 0.00069199  -1.2060       0.75556 
+
+---------------------------------------------------------------------- 
+R10: GSE114007 严格无信息泄漏 Nested 100x 5-Fold CV-AUC 
+---------------------------------------------------------------------- 
+                                   Model_Specification Mean_CV_AUC SD_CV_AUC CI95_lo CI95_hi
+       Covariates_Only (age + sex + platform, in-fold)     0.88333  0.043731 0.79212 0.93969
+ Strict_InFold_Residualized_5Gene_Score (direct score)     0.75342  0.015270 0.72778 0.77924
+ Strict_InFold_Residualized_5Gene_Score (logistic fit)     0.75228  0.017565 0.72076 0.78069 
+
+==================== [R7] GSE57218 (RAAK 33 对) 关节部位分层 ==================== 
+
+---------------------------------------------------------------------- 
+GSE57218 完整元数据前6行 (含 source_name_ch1) 
+---------------------------------------------------------------------- 
+        gsm                      title              source          c1            c2                c3
+ GSM1380887   cartilage_RAAK_1_Healthy articular cartilage   Sex: Male age (yrs): 16 tissue: cartilage
+ GSM1380888   cartilage_RAAK_2_Healthy articular cartilage Sex: Female age (yrs): 18 tissue: cartilage
+ GSM1380889        cartilage_RAAK_3_OA articular cartilage Sex: Female age (yrs): 78 tissue: cartilage
+ GSM1380890 cartilage_RAAK_3_Preserved articular cartilage Sex: Female age (yrs): 78 tissue: cartilage
+ GSM1380891        cartilage_RAAK_4_OA articular cartilage   Sex: Male age (yrs): 56 tissue: cartilage
+ GSM1380892 cartilage_RAAK_4_Preserved articular cartilage   Sex: Male age (yrs): 56 tissue: cartilage
+                       c4
+   disease state: Healthy
+   disease state: Healthy
+        disease state: OA
+ disease state: Preserved
+        disease state: OA
+ disease state: Preserved 
+R7: 识别到完整配对样本数 = 66 (33 对) 
+R7 关节部位分布: Knee = 0 对 | Hip = 0 对 | Unknown = 33 
+
+---------------------------------------------------------------------- 
+R7: GSE57218 五基因 + 5-Gene Score + 膝 vs 髋分层完整结果 
+---------------------------------------------------------------------- 
+           Stratum        Feature n_pairs  Mean_Diff     CI_lo     CI_hi P_paired_t P_Wilcoxon n_down
+ All_RAAK_33_pairs            ADM      33 -0.4325561 -0.771642 -0.093471   0.014043  0.0136904     23
+ All_RAAK_33_pairs          DUSP1      33  0.0054048 -0.200613  0.211423   0.957715  1.0000000     15
+ All_RAAK_33_pairs          IFRD1      33 -0.0267275 -0.072546  0.019091   0.243492  0.2075102     19
+ All_RAAK_33_pairs           ETS2      33 -0.2296195 -0.426770 -0.032469   0.023852  0.0065676     26
+ All_RAAK_33_pairs           TOB1      33  0.1024025 -0.053493  0.258298   0.190329  0.4367687     16
+ All_RAAK_33_pairs Module_5Gene_Z      33 -0.2111247 -0.382752 -0.039497   0.017501  0.0187569     20
+ q_BH_5genes
+    0.059629
+    0.957715
+    0.304365
+    0.059629
+    0.304365
+          NA 
+
+==================== [R8] Katsoula et al. 2024 补充表核验 ==================== 
+
+---------------------------------------------------------------------- 
+R8: 现有表 S3d_Katsoula_eQTL_genecis_5genes.csv 
+---------------------------------------------------------------------- 
+  tissue gene chrom     pos                                           rsid    phenotype_id    dist
+ fat_pad  ADM    11 9305150                                     rs75445408 ENSG00000148926 -999923
+ fat_pad  ADM    11 9305201 rs148607304;rs761890995;rs34978300;rs398069949 ENSG00000148926 -999872
+ fat_pad  ADM    11 9305937                                     rs10743104 ENSG00000148926 -999136
+ fat_pad  ADM    11 9305981                                    rs200017057 ENSG00000148926 -999092
+ fat_pad  ADM    11 9306257                                     rs61875692 ENSG00000148926 -998816
+ fat_pad  ADM    11 9306685                                    rs531783426 ENSG00000148926 -998388
+ fat_pad  ADM    11 9307196                                      rs4282978 ENSG00000148926 -997877
+ fat_pad  ADM    11 9307446                                     rs35378309 ENSG00000148926 -997627
+ fat_pad  ADM    11 9307949                                    rs112494271 ENSG00000148926 -997124
+ fat_pad  ADM    11 9308300                                     rs59246353 ENSG00000148926 -996773
+ fat_pad  ADM    11 9308791                                     rs77223729 ENSG00000148926 -996282
+ fat_pad  ADM    11 9309401                                     rs72850528 ENSG00000148926 -995672
+ fat_pad  ADM    11 9309555                                     rs72850531 ENSG00000148926 -995518
+ fat_pad  ADM    11 9309922                                    rs768075212 ENSG00000148926 -995151
+ fat_pad  ADM    11 9310391                         rs34678272;rs397817123 ENSG00000148926 -994682
+ fat_pad  ADM    11 9310452                                      rs4297464 ENSG00000148926 -994621
+ fat_pad  ADM    11 9310734                                      rs4300394 ENSG00000148926 -994339
+ fat_pad  ADM    11 9311393                                     rs10734643 ENSG00000148926 -993680
+ fat_pad  ADM    11 9311542                                     rs10840204 ENSG00000148926 -993531
+ fat_pad  ADM    11 9312307                                     rs76509299 ENSG00000148926 -992766
+ fat_pad  ADM    11 9312399                                     rs75214799 ENSG00000148926 -992674
+ fat_pad  ADM    11 9312400                                     rs76782883 ENSG00000148926 -992673
+ fat_pad  ADM    11 9312775                                     rs10840205 ENSG00000148926 -992298
+ fat_pad  ADM    11 9312851                                    rs149771018 ENSG00000148926 -992222
+ fat_pad  ADM    11 9312898                                    rs113640226 ENSG00000148926 -992175
+ fat_pad  ADM    11 9312954              rs10559215;rs760402861;rs56086331 ENSG00000148926 -992119
+ fat_pad  ADM    11 9313282                         rs35485819;rs397783136 ENSG00000148926 -991791
+ fat_pad  ADM    11 9313414                                      rs7121013 ENSG00000148926 -991659
+ fat_pad  ADM    11 9313737                                     rs11828205 ENSG00000148926 -991336
+ fat_pad  ADM    11 9314203                                     rs12793955 ENSG00000148926 -990870
+ fat_pad  ADM    11 9314524                                      rs4325312 ENSG00000148926 -990549
+ fat_pad  ADM    11 9314546                                     rs72850544 ENSG00000148926 -990527
+ fat_pad  ADM    11 9314593                                    rs116886507 ENSG00000148926 -990480
+ fat_pad  ADM    11 9314774                                      rs4420270 ENSG00000148926 -990299
+ fat_pad  ADM    11 9314802                                      rs4627080 ENSG00000148926 -990271
+ fat_pad  ADM    11 9316505                                      rs7103596 ENSG00000148926 -988568
+ fat_pad  ADM    11 9316741                                    rs117914371 ENSG00000148926 -988332
+ fat_pad  ADM    11 9317469                                     rs10840207 ENSG00000148926 -987604
+ fat_pad  ADM    11 9318257                                    rs116354946 ENSG00000148926 -986816
+ fat_pad  ADM    11 9319352                                     rs12363645 ENSG00000148926 -985721
+ fat_pad  ADM    11 9319358                                      rs4641476 ENSG00000148926 -985715
+ fat_pad  ADM    11 9319443                                     rs34702749 ENSG00000148926 -985630
+ fat_pad  ADM    11 9320004                                      rs4570580 ENSG00000148926 -985069
+ fat_pad  ADM    11 9320851                                      rs4910450 ENSG00000148926 -984222
+ fat_pad  ADM    11 9321010                                     rs35327707 ENSG00000148926 -984063
+ fat_pad  ADM    11 9321366                                     rs12292589 ENSG00000148926 -983707
+ fat_pad  ADM    11 9321436                                     rs11042278 ENSG00000148926 -983637
+ fat_pad  ADM    11 9322185                                     rs10743105 ENSG00000148926 -982888
+ fat_pad  ADM    11 9322234                                     rs10770016 ENSG00000148926 -982839
+ fat_pad  ADM    11 9322561                                      rs7948659 ENSG00000148926 -982512
+ fat_pad  ADM    11 9322937                                     rs55793943 ENSG00000148926 -982136
+ fat_pad  ADM    11 9322944                                     rs55640358 ENSG00000148926 -982129
+ fat_pad  ADM    11 9324368                                     rs72850552 ENSG00000148926 -980705
+ fat_pad  ADM    11 9324989                                    rs145743141 ENSG00000148926 -980084
+ fat_pad  ADM    11 9325075                                      rs7112281 ENSG00000148926 -979998
+ fat_pad  ADM    11 9325285                                    rs553396945 ENSG00000148926 -979788
+ fat_pad  ADM    11 9325940                                     rs61875696 ENSG00000148926 -979133
+ fat_pad  ADM    11 9327602                                     rs10840208 ENSG00000148926 -977471
+ fat_pad  ADM    11 9327723                                     rs61875697 ENSG00000148926 -977350
+ fat_pad  ADM    11 9327724                                     rs12806744 ENSG00000148926 -977349
+ fat_pad  ADM    11 9328972                                     rs61875698 ENSG00000148926 -976101
+ fat_pad  ADM    11 9329067                                     rs10770018 ENSG00000148926 -976006
+ fat_pad  ADM    11 9329329                                     rs55883205 ENSG00000148926 -975744
+ fat_pad  ADM    11 9330117                                     rs79627965 ENSG00000148926 -974956
+ fat_pad  ADM    11 9331198                                     rs11042282 ENSG00000148926 -973875
+ fat_pad  ADM    11 9331233                                      rs7119300 ENSG00000148926 -973840
+ fat_pad  ADM    11 9331404                                      rs7131017 ENSG00000148926 -973669
+ fat_pad  ADM    11 9331447                        rs142927031;rs368136058 ENSG00000148926 -973626
+ fat_pad  ADM    11 9332090                                     rs12290310 ENSG00000148926 -972983
+ fat_pad  ADM    11 9332666                                     rs11042283 ENSG00000148926 -972407
+ fat_pad  ADM    11 9332913                                     rs10840210 ENSG00000148926 -972160
+ fat_pad  ADM    11 9333488                                     rs11042286 ENSG00000148926 -971585
+ fat_pad  ADM    11 9333538                                      rs7109456 ENSG00000148926 -971535
+ fat_pad  ADM    11 9333832                                     rs11601789 ENSG00000148926 -971241
+ fat_pad  ADM    11 9333849                         rs56331731;rs397932929 ENSG00000148926 -971224
+ fat_pad  ADM    11 9333859                                     rs11042288 ENSG00000148926 -971214
+ fat_pad  ADM    11 9334634                                    rs143210750 ENSG00000148926 -970439
+ fat_pad  ADM    11 9335021                                     rs11605076 ENSG00000148926 -970052
+ fat_pad  ADM    11 9335574                                     rs11042291 ENSG00000148926 -969499
+ fat_pad  ADM    11 9336140                                     rs11605674 ENSG00000148926 -968933
+ fat_pad  ADM    11 9336709                                     rs10840211 ENSG00000148926 -968364
+ fat_pad  ADM    11 9336830                                      rs4910452 ENSG00000148926 -968243
+ fat_pad  ADM    11 9337506                                      rs6486275 ENSG00000148926 -967567
+       af pval_nominal      slope slope_se         tissue_file
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.451087   0.00037133  0.4498065  0.12023 fat_pad.genecis.tsv
+ 0.173913   0.35816136 -0.1488269  0.16090 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.233696   0.02366647 -0.3701133  0.16001 fat_pad.genecis.tsv
+ 0.548913   0.01531059  0.3006209  0.12093 fat_pad.genecis.tsv
+ 0.168478   0.49809952 -0.1151632  0.16910 fat_pad.genecis.tsv
+ 0.222826   0.00621910 -0.4374572  0.15505 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.222826   0.00621910 -0.4374572  0.15505 fat_pad.genecis.tsv
+ 0.233696   0.01219231 -0.3707384  0.14407 fat_pad.genecis.tsv
+ 0.065217   0.68599641  0.1081245  0.26633 fat_pad.genecis.tsv
+ 0.461957   0.00046622  0.4637443  0.12628 fat_pad.genecis.tsv
+ 0.271739   0.13867532 -0.2372257  0.15838 fat_pad.genecis.tsv
+ 0.391304   0.01050405 -0.3094045  0.11767 fat_pad.genecis.tsv
+ 0.940217   0.70087452 -0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.445652   0.00076455  0.4375780  0.12433 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.445652   0.00076455  0.4375780  0.12433 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.222826   0.00621910 -0.4374572  0.15505 fat_pad.genecis.tsv
+ 0.271739   0.13867532 -0.2372257  0.15838 fat_pad.genecis.tsv
+ 0.271739   0.13867532 -0.2372257  0.15838 fat_pad.genecis.tsv
+ 0.445652   0.00076455  0.4375780  0.12433 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.168478   0.49809952 -0.1151632  0.16910 fat_pad.genecis.tsv
+ 0.445652   0.00076455  0.4375780  0.12433 fat_pad.genecis.tsv
+ 0.228261   0.00642229 -0.4343337  0.15458 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.548913   0.01531059  0.3006209  0.12093 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.065217   0.99571722 -0.0013892  0.25789 fat_pad.genecis.tsv
+ 0.445652   0.00076455  0.4375780  0.12433 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.222826   0.00491919 -0.4482540  0.15433 fat_pad.genecis.tsv
+ 0.440217   0.00053838  0.4540242  0.12514 fat_pad.genecis.tsv
+ 0.173913   0.52545627 -0.1039305  0.16286 fat_pad.genecis.tsv
+ 0.434783   0.00069374  0.4459985  0.12564 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.619565   0.00404164  0.3941350  0.13257 fat_pad.genecis.tsv
+ 0.103261   0.28518316 -0.2210118  0.20521 fat_pad.genecis.tsv
+ 0.478261   0.00062640  0.4671924  0.13044 fat_pad.genecis.tsv
+ 0.461957   0.00034850  0.4873964  0.12961 fat_pad.genecis.tsv
+ 0.472826   0.00040517  0.4754696  0.12799 fat_pad.genecis.tsv
+ 0.157609   0.56779819 -0.0969238  0.16885 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.217391   0.00607867 -0.4435312  0.15675 fat_pad.genecis.tsv
+ 0.059783   0.70087447  0.1024590  0.26563 fat_pad.genecis.tsv
+ 0.625000   0.00501180  0.3829272  0.13214 fat_pad.genecis.tsv
+ 0.081522   0.31299001  0.2432061  0.23931 fat_pad.genecis.tsv
+ 0.092391   0.43918348 -0.1671535  0.21485 fat_pad.genecis.tsv
+ 0.581522   0.05652393  0.2531152  0.13053 fat_pad.genecis.tsv
+ 0.059783   0.31900044  0.2856266  0.28459 fat_pad.genecis.tsv
+ 0.173913   0.48507704 -0.1135200  0.16174 fat_pad.genecis.tsv
+ 0.097826   0.31250846 -0.2110356  0.20744 fat_pad.genecis.tsv
+ 0.907609   0.10495073  0.3397360  0.20683 fat_pad.genecis.tsv
+ 0.054348   0.17562339 -0.3743829  0.27363 fat_pad.genecis.tsv
+ 0.076087   0.51124000  0.1611307  0.24403 fat_pad.genecis.tsv
+ 0.076087   0.51124000  0.1611307  0.24403 fat_pad.genecis.tsv
+ 0.739130   0.13572354  0.2220816  0.14714 fat_pad.genecis.tsv
+ 0.179348   0.50978930 -0.1047162  0.15805 fat_pad.genecis.tsv
+ 0.260870   0.83325792 -0.0302742  0.14327 fat_pad.genecis.tsv
+ 0.092391   0.28960333 -0.2251680  0.21101 fat_pad.genecis.tsv
+ 0.739130   0.13572354  0.2220816  0.14714 fat_pad.genecis.tsv
+ 0.739130   0.13572354  0.2220816  0.14714 fat_pad.genecis.tsv
+ 0.559783   0.05425297  0.2577023  0.13164 fat_pad.genecis.tsv
+ 0.168478   0.48837168 -0.1127440  0.16185 fat_pad.genecis.tsv
+ 0.070652   0.56251428  0.1459392  0.25080 fat_pad.genecis.tsv
+ 0.847826   0.09050773  0.3257720  0.18980 fat_pad.genecis.tsv
+ 0.054348   0.91840739  0.0281714  0.27401 fat_pad.genecis.tsv
+ 0.076087   0.51124000  0.1611307  0.24403 fat_pad.genecis.tsv
+ 0.907609   0.10495073  0.3397360  0.20683 fat_pad.genecis.tsv
+ 0.092391   0.28960333 -0.2251680  0.21101 fat_pad.genecis.tsv
+ 0.076087   0.51124000  0.1611307  0.24403 fat_pad.genecis.tsv
+ 0.750000   0.06217471  0.2786513  0.14702 fat_pad.genecis.tsv
+ 0.750000   0.06217471  0.2786513  0.14702 fat_pad.genecis.tsv
+ 0.750000   0.06217471  0.2786513  0.14702 fat_pad.genecis.tsv
+ [ reached 'max' / getOption("max.print") -- omitted 40242 rows ] 
+
+====================================================================== 
+补全核验完成! 结果保存于: C:\Users\liuha\Desktop\OA\OA_Revision_Analysis\output\audit_R1_R11\PATCH_R2_R3_R7_R8_R10.txt 
+====================================================================== 

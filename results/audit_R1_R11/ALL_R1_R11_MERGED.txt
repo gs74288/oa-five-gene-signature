@@ -1,0 +1,534 @@
+====================================================================== 
+R1 - R11 审稿全量核验汇总报告 (v2) 
+当前工作目录: C:/Users/liuha/Desktop/OA/OA_Revision_Analysis 
+运行时间: 2026-12-16 21:11:12.308074 
+======================================================================
+ 
+
+==================== [R1 & R2] GSE104782 溯源与 ETS2 方向审计 ==================== 
+
+[脚本逻辑追踪] 01_GSE104782_within_knee_revised.R: 
+  L36: keep_500 <- meta_raw$n_genes >= 500 
+  L37: counts   <- counts_raw[, keep_500, drop = FALSE] 
+  L38: meta     <- meta_raw[keep_500, , drop = FALSE] 
+  L132:   uc_out <- UCell::ScoreSignatures_UCell(norm_mat, features = list(Sig5 = GENES5), maxRank = 1500) 
+  L135:   score_rank <- score_rank_ucell_exact(norm_mat, GENES5, maxRank = 1500) 
+  L258: # 6. 状态限制分析 + CR2 Poisson + 单中介分解（已加固空列保护） 
+  L290:         ct <- tryCatch(clubSandwich::coef_test(fit, vcov = "CR2", cluster = sub_m$donor, test = "Satterthwaite"), error = function(e) NULL) 
+  L319:   bt <- boot::boot(comp_df, statistic = boot_prop, R = 5000, col_m = cm) 
+  L328: write.csv(dpt_donor_cor,     "output/supp/S2a_GSE104782_DPT_per_donor.csv", row.names = FALSE) 
+  L329: write.csv(logo_res,          "output/supp/S2b_GSE104782_LOGO_withinDonorZ.csv", row.names = FALSE) 
+  L330: write.csv(lodo_res,          "output/supp/S2c_GSE104782_LODO_withinDonorZ.csv", row.names = FALSE) 
+  L332: if (nrow(state_supp_cr2) > 0) write.csv(state_supp_cr2, "output/supp/S3b_State_restricted_CR2_Poisson.csv", row.names = FALSE) 
+
+[脚本逻辑追踪] 07_revision_fixes.r: 
+  L44: #         - 精确 Kitagawa / Oaxaca-Blinder 组分分解 (严格加和 = 100%) 
+  L45: #         - CR2 泊松回归 df < 4 自动门控 
+  L47: log_header("PART 1: GSE104782 Mediation Sign Audit, Kitagawa Decomposition & CR2 Guardrail") 
+  L117:   b_mat <- replicate(5000, { 
+  L144: # 1D. 精确 Kitagawa / Oaxaca-Blinder 组分分解（代数恒等式：Compositional + Within == 100%） 
+  L145: log_line("\n[1C] Exact Kitagawa / Oaxaca-Blinder Compositional Decomposition (Algebraic Identity):") 
+  L176:     Kitagawa_Comp_Effect    = mean(comp_term), 
+  L177:     Kitagawa_Within_Effect  = mean(within_term), 
+  L185:     Pct_of_Net_Decline_Comp   = (Kitagawa_Comp_Effect / overall_delta) * 100, 
+  L186:     Pct_of_Net_Decline_Within = (Kitagawa_Within_Effect / overall_delta) * 100 
+  L191:   "\n>>> Kitagawa Exact Identity: Net Total Delta = %.4f | Sum(Compositional) = %.4f (%.1f%%) + Sum(Within-Cluster) = %.4f (%.1f%%)", 
+  L193:   sum(kitagawa_summary$Kitagawa_Comp_Effect), 
+  L195:   sum(kitagawa_summary$Kitagawa_Within_Effect), 
+  L200: write.csv(kitagawa_summary, "output/supp/S3d_Kitagawa_Exact_Decomposition.csv", row.names = FALSE) 
+  L202: # 1E. 审计 S3b CR2 泊松回归自由度（df < 4 自动屏蔽脆弱参数 P 值） 
+  L203: if (file.exists("output/supp/S3b_State_restricted_CR2_Poisson.csv")) { 
+  L204:   s3b <- read.csv("output/supp/S3b_State_restricted_CR2_Poisson.csv") 
+  L209:                                 "Valid CR2 inference (df >= 4)"), 
+  L212:   log_line("\n[1D] CR2 Poisson Regression Degrees-of-Freedom Guardrail (df < 4 Suppressed):") 
+  L215:   write.csv(s3b_guarded, "output/supp/S3b_State_restricted_CR2_Poisson_Revised.csv", row.names = FALSE) 
+
+[cluster_concordance.rds 结构]: class = list 
+  names = meta, tab, ari 
+  [meta] dim = 1579 x 6 | cols = cell_id, donor, stage, n_genes, lib_size, cluster_k7 
+
+---------------------------------------------------------------------- 
+cluster_concordance.rds -> meta (前15行) 
+---------------------------------------------------------------------- 
+   cell_id donor stage n_genes lib_size cluster_k7
+  OA1_S0.1   OA1    S0     828     2387         EC
+  OA1_S0.2   OA1    S0    1054     2184         EC
+  OA1_S0.3   OA1    S0    1069     2366         EC
+  OA1_S0.4   OA1    S0     510     1380         EC
+  OA1_S0.7   OA1    S0     755     1479         EC
+  OA1_S0.8   OA1    S0     664     1048         EC
+  OA1_S0.9   OA1    S0     596     1312         EC
+ OA1_S0.10   OA1    S0     773     1899         EC
+ OA1_S0.12   OA1    S0     566      972         EC
+ OA1_S0.13   OA1    S0     976     2072         EC
+ OA1_S0.14   OA1    S0     936     2495         EC
+ OA1_S0.15   OA1    S0    1118     2571         EC
+ OA1_S0.16   OA1    S0     870     2013         EC
+ OA1_S0.17   OA1    S0     720     1493         EC
+ OA1_S0.18   OA1    S0     916     1857         EC 
+  [tab] dim = 3 x 7 | cols = EC, FC, HomC, HTC, preHTC, ProC, RegC 
+
+---------------------------------------------------------------------- 
+cluster_concordance.rds -> tab (前15行) 
+---------------------------------------------------------------------- 
+    a      b Freq
+   EC     EC   25
+ ProC     EC  290
+ RegC     EC    1
+   EC     FC   49
+ ProC     FC    0
+ RegC     FC    3
+   EC   HomC    1
+ ProC   HomC   17
+ RegC   HomC  144
+   EC    HTC   17
+ ProC    HTC    5
+ RegC    HTC  108
+   EC preHTC  274
+ ProC preHTC    4
+ RegC preHTC   14 
+  [ari] length = 1 | head = 0.419052007195667 
+
+[GSE104782 原始矩阵维度]: 24153 genes x 1600 cells 
+[GSE104782 Barcode 示例]: OA1_S0.1, OA1_S0.2, OA1_S0.3, OA1_S0.4, OA1_S0.5, OA1_S0.6, OA1_S0.7, OA1_S0.8, OA1_S0.9, OA1_S0.10 
+
+---------------------------------------------------------------------- 
+R2: GSE104782 按 QC (>=500 genes) 与分期 (S0-S4) 分布 
+---------------------------------------------------------------------- 
+ pass_500 stage n_cells median_UMI   IQR_UMI median_genes IQR_genes
+    FALSE    S0      12      725.5    355.75        333.0    175.25
+    FALSE    S1       4     1119.0    982.00        363.5    106.00
+    FALSE    S2       2     1236.0    345.00        250.5    122.50
+    FALSE    S3       1      657.0      0.00        317.0      0.00
+    FALSE    S4       2     3329.5    241.50        402.5     34.50
+     TRUE    S0     308   182632.5 226196.50       3843.0   1428.50
+     TRUE    S1     316   246177.5 226043.25       3847.5   1388.50
+     TRUE    S2     318   319227.0 317289.25       4044.0   1157.50
+     TRUE    S3     319   228136.0 239933.50       4151.0   1237.50
+     TRUE    S4     318   291168.0 288210.50       4054.5   1569.50 
+
+---------------------------------------------------------------------- 
+R2: 1,579 细胞供体 x 分期 (S0-S4) 分布表 
+---------------------------------------------------------------------- 
+ donor S0 S1 S2 S3 S4
+   OA1 24 32 31 32 31
+  OA10 32 31 32 32 32
+   OA2 30 31 32 32 32
+   OA3 31 32 32 32 32
+   OA4 32 32 32 32 32
+   OA5 32 32 32 31 32
+   OA6 32 32 32 32 32
+   OA7 32 32 31 32 32
+   OA8 31 31 32 32 32
+   OA9 32 31 32 32 31 
+
+---------------------------------------------------------------------- 
+R1: ETS2 及五基因方向对比 (细胞池化 vs 供体配对 log1p vs Pseudobulk log2CPM) 
+---------------------------------------------------------------------- 
+              Cell_Set  Gene n_Early n_Late CellPool_Diff_log1p CellPool_log2FC_meanCPM CellPool_t_P
+ Manuscript_1579_cells   ADM     624    637            -0.49701                -1.88934   1.7271e-32
+ Manuscript_1579_cells DUSP1     624    637            -0.29320                -0.87168   5.4116e-08
+ Manuscript_1579_cells IFRD1     624    637            -0.13186                -0.41243   9.4350e-04
+ Manuscript_1579_cells  ETS2     624    637            -0.19368                -0.60009   1.1387e-08
+ Manuscript_1579_cells  TOB1     624    637            -0.23015                -0.80490   1.6917e-09
+ CellPool_Wilcox_P DonorPaired_CellMeanLog1p_Diff DonorPaired_CellMeanLog1p_P DonorPaired_PB_log2FC
+        1.1532e-35                       -0.49257                  0.00013254              -1.79313
+        6.2925e-06                       -0.29502                  0.01228673              -0.79661
+        3.6278e-03                       -0.12540                  0.10480789              -0.51905
+        6.8052e-10                       -0.19331                  0.03020899              -0.93769
+        5.5353e-06                       -0.22352                  0.03005831              -0.58356
+ DonorPaired_PB_CI_lo DonorPaired_PB_CI_hi DonorPaired_PB_P Donors_Down_PB
+             -2.52708             -1.05919       0.00036726              9
+             -1.26598             -0.32724       0.00397090              8
+             -0.84544             -0.19267       0.00577058              8
+             -1.77087             -0.10451       0.03140434              8
+             -1.03906             -0.12805       0.01765004              8 
+
+---------------------------------------------------------------------- 
+R1 补充: ETS2 逐供体细胞数与表达明细 
+---------------------------------------------------------------------- 
+ Donor n_Early n_Late CellMean_Early CellMean_Late CellMean_Diff PB_log2CPM_Early PB_log2CPM_Late
+   OA1      56     63        0.62736       0.39572     -0.231643           7.8198          5.8371
+  OA10      63     64        0.36113       0.52590      0.164763           6.5979          7.1338
+   OA2      61     64        0.44986       0.51476      0.064891           6.5977          6.5616
+   OA3      63     64        0.62503       0.29088     -0.334147           6.8215          6.2684
+   OA4      64     64        0.75359       0.25055     -0.503033           7.4010          5.6600
+   OA5      64     63        0.53747       0.48613     -0.051335           6.7643          6.7048
+   OA6      64     64        0.60363       0.14054     -0.463091           7.4531          4.2248
+   OA7      64     64        0.70208       0.26743     -0.434648           6.9036          5.3391
+   OA8      62     64        0.58259       0.60187      0.019275           7.3372          7.3458
+   OA9      63     63        0.49184       0.32775     -0.164095           6.5195          5.7633
+  PB_log2FC
+ -1.9826848
+  0.5358513
+ -0.0360503
+ -0.5531273
+ -1.7409478
+ -0.0595456
+ -3.2282830
+ -1.5645821
+  0.0086211
+ -0.7561646 
+
+==================== [R3, R10, R11] GSE114007 审计 ==================== 
+
+---------------------------------------------------------------------- 
+现有表 T3b_Bulk_and_Synovium_scores_AUC_Revised.csv 
+---------------------------------------------------------------------- 
+                         cohort n_ctrl n_case score_diff    ci_lo    ci_hi    p_welch     auc auc_ci_lo
+              GSE55235_Synovium     10     10   -1.51300 -1.86270 -1.16329 5.6629e-08 0.99000   0.96228
+              GSE55457_Synovium     10     10   -0.80749 -1.30379 -0.31119 3.2108e-03 0.89000   0.73567
+      GSE169077_Cartilage_Pools      5      6   -1.41667 -2.28575 -0.54760 5.4434e-03 0.93333   0.78012
+ GSE117999_Cartilage_APM_vs_TKA     10     10   -0.33221 -0.79481  0.13039 1.4125e-01 0.72000   0.45769
+ auc_ci_hi Evidence_Tier                          AUC_Reporting_Revised
+   1.00000   descriptive 0.990 [0.962, 1.000] (in-sample, uncalibrated)
+   1.00000   descriptive 0.890 [0.736, 1.000] (in-sample, uncalibrated)
+   1.00000    supportive 0.933 [0.780, 1.000] (in-sample, uncalibrated)
+   0.98231    supportive 0.720 [0.458, 0.982] (in-sample, uncalibrated) 
+
+---------------------------------------------------------------------- 
+现有表 T4b_GSE114007_Confounding_Audit_AUC.csv 
+---------------------------------------------------------------------- 
+                              model     auc   ci_lo   ci_hi cv_auc_mean cv_auc_sd
+ Covariates_only (age+sex+platform) 0.97361 0.93528 1.00000     0.89579 0.0454924
+           Residualized_5gene_score 0.75000 0.57623 0.92377     0.73842 0.0089863
+                    Raw_5gene_score 1.00000 1.00000 1.00000     0.99953 0.0012519
+                 Full_model_overfit 1.00000      NA      NA          NA        NA
+                                                                                   note
+ Age-status r = 0.82; Max VIF = 3.16 (status=3.02, age=3.16); DeLong vs resid P = 0.023
+                                                Signal after stripping age/sex/platform
+                                                         Unadjusted (confounded by age)
+                                                              Severe overfitting (n=38) 
+
+---------------------------------------------------------------------- 
+现有表 S5a_GSE114007_age_overlap_45_60.csv 
+---------------------------------------------------------------------- 
+  gene n_ctrl n_oa  log2FC   ci_lo   ci_hi      p_val
+   ADM      4    4 -4.8708 -6.8645 -2.8771 2.1207e-03
+ DUSP1      4    4 -2.0156 -2.7964 -1.2349 1.1863e-03
+ IFRD1      4    4 -1.9703 -2.1561 -1.7845 3.0503e-07
+  ETS2      4    4 -2.2998 -3.0304 -1.5691 4.6898e-04
+  TOB1      4    4 -3.6381 -4.3771 -2.8991 3.4050e-05 
+
+---------------------------------------------------------------------- 
+R11: GSE114007 全部 38 样本 GEO 元数据原始提取 
+---------------------------------------------------------------------- 
+        gsm            title platform  char_1 char_2      char_3
+ GSM3130531  Normal_Cart_2_2 GPL11154 age: 35 Sex: F oa grade: 1
+ GSM3130532  Normal_Cart_3_3 GPL11154 age: 57 Sex: F oa grade: 1
+ GSM3130533  Normal_Cart_4_4 GPL11154 age: 26 Sex: M oa grade: 1
+ GSM3130534  Normal_Cart_5_5 GPL11154 age: 18 Sex: M oa grade: 1
+ GSM3130535  Normal_Cart_6_6 GPL11154 age: 28 Sex: M oa grade: 1
+ GSM3130536  Normal_Cart_7_3 GPL11154 age: 20 Sex: M oa grade: 1
+ GSM3130537  Normal_Cart_9_7 GPL11154 age: 34 Sex: M oa grade: 1
+ GSM3130538 Normal_Cart_10_8 GPL11154 age: 44 Sex: M oa grade: 1
+ GSM3130539      OA_Cart_1_7 GPL11154 age: 75 Sex: F oa grade: 4
+ GSM3130540      OA_Cart_2_8 GPL11154 age: 71 Sex: M oa grade: 4
+ GSM3130541      OA_Cart_3_9 GPL11154 age: 82 Sex: F oa grade: 4
+ GSM3130542     OA_Cart_4_10 GPL11154 age: 62 Sex: F oa grade: 4
+ GSM3130543      OA_Cart_5_5 GPL11154 age: 69 Sex: F oa grade: 4
+ GSM3130544      OA_Cart_6_1 GPL11154 age: 70 Sex: M oa grade: 4
+ GSM3130545      OA_Cart_7_2 GPL11154 age: 68 Sex: F oa grade: 4
+ GSM3130546      OA_Cart_8_5 GPL11154 age: 66 Sex: M oa grade: 4
+ GSM3130547      OA_Cart_9_6 GPL11154 age: 66 Sex: M oa grade: 4
+ GSM3130548     OA_Cart_10_9 GPL11154 age: 68 Sex: M oa grade: 4
+ GSM3130549        normal_01 GPL18573 age: 61 Sex: M oa grade: 1
+ GSM3130550        normal_02 GPL18573 age: 31 Sex: M oa grade: 1
+ GSM3130551        normal_03 GPL18573 age: 39 Sex: F oa grade: 1
+ GSM3130552        normal_04 GPL18573 age: 52 Sex: F oa grade: 1
+ GSM3130553        normal_05 GPL18573 age: 34 Sex: M oa grade: 1
+ GSM3130554        normal_06 GPL18573 age: 27 Sex: F oa grade: 1
+ GSM3130555        normal_07 GPL18573 age: 33 Sex: M oa grade: 1
+ GSM3130556        normal_08 GPL18573 age: 56 Sex: M oa grade: 1
+ GSM3130557        normal_09 GPL18573 age: 18 Sex: M oa grade: 1
+ GSM3130558        normal_10 GPL18573 age: 46 Sex: M oa grade: 1
+ GSM3130559            OA_01 GPL18573 age: 52 Sex: F oa grade: 4
+ GSM3130560            OA_02 GPL18573 age: 57 Sex: F oa grade: 4
+ GSM3130561            OA_03 GPL18573 age: 67 Sex: F oa grade: 4
+ GSM3130562            OA_04 GPL18573 age: 60 Sex: M oa grade: 4
+ GSM3130563            OA_05 GPL18573 age: 51 Sex: M oa grade: 4
+ GSM3130564            OA_06 GPL18573 age: 67 Sex: M oa grade: 4
+ GSM3130565            OA_07 GPL18573 age: 62 Sex: F oa grade: 4
+ GSM3130566            OA_08 GPL18573 age: 69 Sex: F oa grade: 4
+ GSM3130567            OA_09 GPL18573 age: 71 Sex: F oa grade: 4
+ GSM3130568            OA_10 GPL18573 age: 71 Sex: F oa grade: 4 
+
+---------------------------------------------------------------------- 
+R11: GSE114007 对照组 vs OA 组精确年龄统计 
+---------------------------------------------------------------------- 
+ status  n mean_age  sd_age median_age min_age max_age
+ Normal 18   36.611 13.4608       34.0      18      61
+     OA 20   66.200  7.3456       67.5      51      82 
+[R3/R10/R11 异常]: [38;5;232mAssigned data `raw_z5` must be compatible with existing data.
+[31m✖[38;5;232m Existing data has 38 rows.
+[31m✖[38;5;232m Assigned data has 5 rows.
+[36mℹ[38;5;232m Only vectors of size 1 are recycled.[39m
+[1mCaused by error in `vectbl_recycle_rhs_rows()`:[22m
+[33m![39m Can't recycle input of size 5 to size 38. 
+
+==================== [R4] DPT 轨迹精确 P 值 ==================== 
+
+---------------------------------------------------------------------- 
+R4: S2a 逐供体 DPT Spearman rho 原始表 
+---------------------------------------------------------------------- 
+ donor rho_no5_withinZ rho_no5_rank rho_all_withinZ rho_dpt_agreement slope_S0_S4_withinZ
+   OA1        -0.35085     -0.31778        -0.35424           0.99983            0.039910
+  OA10        -0.46089     -0.38253        -0.46093           0.99988           -0.051336
+   OA2        -0.23757     -0.21934        -0.24098           0.99979           -0.090974
+   OA3        -0.58145     -0.59113        -0.58150           0.99988           -0.231437
+   OA4        -0.27581     -0.26538        -0.28506           0.99957           -0.144179
+   OA5        -0.38884     -0.36663        -0.39149           0.99978           -0.082604
+   OA6        -0.51900     -0.46598        -0.52266           0.99977           -0.184825
+   OA7        -0.53019     -0.45850        -0.53548           0.99970           -0.188282
+   OA8        -0.32634     -0.25976        -0.32451           0.99977           -0.068076
+   OA9        -0.39181     -0.36126        -0.39787           0.99969           -0.163761 
+
+---------------------------------------------------------------------- 
+R4: T2d_GSE104782_DPT_no5_summary.csv 
+---------------------------------------------------------------------- 
+                      metric mean_val  min_val  max_val n_neg    p_ttest  p_wilcox
+     DPT_no5_vs_WithinDonorZ -0.40627 -0.58145 -0.23757    10 1.3225e-06 0.0019531
+        DPT_no5_vs_RankUCell -0.36883 -0.59113 -0.21934    10 2.7257e-06 0.0019531
+     DPT_all_vs_WithinDonorZ -0.40947 -0.58150 -0.24098    10 1.1650e-06 0.0019531
+ Slope_S0_to_S4_WithinDonorZ -0.11656 -0.23144  0.03991     9 1.3728e-03 0.0039062 
+
+---------------------------------------------------------------------- 
+R4: DPT_no5 10 名供体精确 t 检验与 Wilcoxon P 值汇总 
+---------------------------------------------------------------------- 
+            Column  n Mean_rho         SD Median_rho  Min_rho  Max_rho    t_stat    CI_lo    CI_hi
+   rho_no5_withinZ 10 -0.40627 1.1411e-01   -0.39032 -0.58145 -0.23757   -11.259 -0.48790 -0.32465
+      rho_no5_rank 10 -0.36883 1.1289e-01   -0.36395 -0.59113 -0.21934   -10.332 -0.44959 -0.28807
+   rho_all_withinZ 10 -0.40947 1.1330e-01   -0.39468 -0.58150 -0.24098   -11.429 -0.49052 -0.32843
+ rho_dpt_agreement 10  0.99977 9.4928e-05    0.99978  0.99957  0.99988 33304.677  0.99970  0.99983
+ P_one_sample_t Wilcoxon_V P_Wilcoxon
+     1.3225e-06          0  0.0019531
+     2.7257e-06          0  0.0019531
+     1.1650e-06          0  0.0019531
+     1.0100e-37         55  0.0019531 
+
+==================== [R5 & R6] Kitagawa 逐供体/敏感性 & CR2 全量表 ==================== 
+
+---------------------------------------------------------------------- 
+R5: S3d_Kitagawa_Exact_Decomposition.csv (逐供体明细) 
+---------------------------------------------------------------------- 
+ cluster_k7 Prop_Early Prop_Late Delta_Prop Within_Delta_Paired Kitagawa_Comp Kitagawa_Within
+         EC   0.420953  0.111706  -0.309247           -0.298831    -0.0390797      -0.0824823
+         FC   0.011062  0.065848   0.054787           -0.298823    -0.0187746      -0.0112541
+        HTC   0.101475  0.040923  -0.060553           -0.229728     0.0090419      -0.0053327
+       HomC   0.173032  0.080357  -0.092675           -0.253296    -0.0595436      -0.0310480
+       ProC   0.182532  0.270313   0.087781           -0.286899     0.0065662      -0.0419771
+       RegC   0.012624  0.343254   0.330630            0.112022    -0.1066039       0.0174373
+     preHTC   0.098322  0.087599  -0.010722           -0.088168     0.0024748      -0.0070287
+ Cluster_Total Pct_Comp Pct_Within
+    -0.1215621 10.63091    22.4378
+    -0.0300287  5.10728     3.0615
+     0.0037091 -2.45967     1.4507
+    -0.0905916 16.19774     8.4460
+    -0.0354109 -1.78621    11.4191
+    -0.0891667 28.99962    -4.7435
+    -0.0045539 -0.67322     1.9120 
+
+---------------------------------------------------------------------- 
+R5: S3e_Kitagawa_Sensitivity_Bootstrap_10k.csv 
+---------------------------------------------------------------------- 
+           Metric  Estimate Boot_95CI_lo Boot_95CI_hi
+      total_delta  -0.36760    -0.507082    -0.222329
+         comp_sym  -0.20592    -0.323732    -0.088347
+       within_sym  -0.16169    -0.274259    -0.072943
+     pct_comp_sym  56.01643    30.886564    76.683292
+   pct_within_sym  43.98357    23.316708    69.113436
+   comp_early_ref  -0.26260    -0.414376    -0.106558
+ within_early_ref  -0.21837    -0.349907    -0.105212
+ interaction_term   0.11337     0.023773     0.202681
+   pct_comp_early  71.43603    40.096324    95.277711
+ pct_within_early  59.40316    38.430772    81.073721
+  pct_interaction -30.83918   -45.577528    -9.861422
+    comp_late_ref  -0.14924    -0.243024    -0.061654
+  within_late_ref  -0.10500    -0.210590    -0.017450
+    pct_comp_late  40.59684    18.926279    61.569228
+  pct_within_late  28.56397     4.722289    59.903676 
+
+---------------------------------------------------------------------- 
+R5 敏感性: 独立单细胞队列 GSE152805 (n=3 对同膝) Kitagawa 分解复现 (含两种缺失亚群口径) 
+---------------------------------------------------------------------- 
+ Donor n_oLT n_MT Delta_total Pct_comp_DefA_Zero Pct_within_DefA_Zero Pct_comp_DefB_Carry
+   113  6200 3180    -0.21860             15.683               84.317              15.683
+   116  3785 3547    -0.57467             36.697               63.303              36.697
+   118  4640 4876    -0.51600             13.988               86.012              13.978
+ Pct_within_DefB_Carry
+                84.317
+                63.303
+                86.022 
+
+---------------------------------------------------------------------- 
+R6: CR2 亚群 Poisson 回归全量结果 (共 25 行) 
+---------------------------------------------------------------------- 
+ state  gene n_cells n_donors        IRR     IRR_lo     IRR_hi df_satt    p_cr2 IRR_lo_z196 IRR_hi_z196
+  HomC   ADM     159       10 5.1491e-01 2.1717e-01 1.2209e+00  1.8330 0.078143     0.35926     0.73799
+  HomC DUSP1     159       10 6.2660e-01 4.7133e-02 8.3303e+00  1.0557 0.281224     0.39884     0.98444
+  HomC IFRD1     159       10 1.0743e+00 3.4332e-02 3.3617e+01  1.0272 0.844115     0.61040     1.89075
+  HomC  ETS2     159       10 6.3484e-01 3.6317e-01 1.1097e+00  4.7342 0.089815     0.41767     0.96491
+  HomC  TOB1     159       10 7.7995e-01 2.7339e-01 2.2251e+00  1.5426 0.335710     0.54693     1.11225
+    EC   ADM     338        9 2.9948e-01 1.2556e-01 7.1433e-01  2.0628 0.026522     0.19922     0.45020
+    EC DUSP1     338        9 7.8881e-01 7.9367e-02 7.8398e+00  1.2494 0.535239     0.45049     1.38120
+    EC IFRD1     338        9 8.5208e-01 3.9154e-01 1.8543e+00  1.7864 0.434950     0.62171     1.16781
+    EC  ETS2     338        9 9.2167e-01 4.0554e-02 2.0947e+01  1.0024 0.796995     0.56773     1.49625
+    EC  TOB1     338        9 5.6189e-01 3.0528e-02 1.0342e+01  1.1674 0.294127     0.30036     1.05113
+  RegC   ADM     227       10 3.0599e+00 2.9639e-01 3.1591e+01  1.9451 0.171924     1.08706     8.61342
+  RegC DUSP1     227       10 1.2063e+00 1.4209e-01 1.0242e+01  2.2110 0.760268     0.41539     3.50338
+  RegC IFRD1     227       10 1.1749e+00 3.8147e-03 3.6183e+02  1.0000 0.781519     0.48542     2.84349
+  RegC  ETS2     227       10 4.4192e+00 9.9596e-04 1.9609e+04  1.3962 0.400098     0.37668    51.84614
+  RegC  TOB1     227       10 4.3373e+00 6.5911e-05 2.8542e+05  1.0097 0.346380     0.75318    24.97669
+  ProC   ADM     284        9 1.0568e+00 1.4424e-01 7.7429e+00  3.9089 0.941846     0.26244     4.25570
+  ProC DUSP1     284        9 5.9580e-01 2.2859e-02 1.5529e+01  1.0002 0.292988     0.36020     0.98551
+  ProC IFRD1     284        9 7.1710e-01 1.1095e-01 4.6350e+00  1.1473 0.317291     0.48657     1.05686
+  ProC  ETS2     284        9 6.6410e-01 5.2250e-03 8.4407e+01  1.0000 0.477451     0.31453     1.40220
+  ProC  TOB1     284        9 8.3641e-01 1.9466e-02 3.5938e+01  1.0000 0.654278     0.46827     1.49396
+    FC   ADM      49        5 1.3042e+08         NA         NA  1.0000       NA          NA          NA
+    FC DUSP1      49        5 4.1331e-01 1.4566e-01 1.1728e+00  1.0000 0.058972     0.35189     0.48545
+    FC IFRD1      49        5 1.2089e+00 9.2077e-01 1.5872e+00  1.0000 0.071600     1.15919     1.26076
+    FC  ETS2      49        5 8.0826e+00 2.3452e-01 2.7856e+02  1.0000 0.084376     4.68168    13.95393
+    FC  TOB1      49        5 3.4827e-01 8.6151e-02 1.4079e+00  1.0000 0.066115     0.28076     0.43202
+                                          Inference_Status  CI_t_reported p_cr2_reported
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+                             Valid CR2 inference (df >= 4) [0.363, 1.110]       0.089815
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA
+ DESCRIPTIVE ONLY (df < 4; parametric P and t-CI withheld)           <NA>             NA 
+
+==================== [R7] GSE57218 (RAAK 33 对) 五基因与关节部位分层 ==================== 
+[03_bulk_cohorts_and_synovium_fix.R 中 GSE57218 处理行]: 
+  L173: # 5. GSE57218 (RAAK 混合膝/髋队列 -> 补充表 S4) 
+  L175:   g572 <- load_geo_any(gse_id = "GSE57218") 
+  L180:   donor_id <- gsub("[^0-9A-Za-z]", "", gsub("preserved|lesioned|lesion|affected|non-oa|healthy|normal|oa|cartilage|hip|knee|sample", "", tolower(pd$title))) 
+  L194:       write.csv(res_572, "output/supp/S4_GSE57218_RAAK_mixed_joint.csv", row.names = FALSE) 
+  L242:   write.csv(res_152, "output/tables/T3c_GSE152805_same_knee_n3.csv", row.names = FALSE) 
+
+---------------------------------------------------------------------- 
+R7: 现有表 S4_GSE57218_RAAK_mixed_joint.csv 
+---------------------------------------------------------------------- 
+  item n_pairs  mean_diff sd_diff     ci_lo     ci_hi ci_width   cohen_dz  hedges_gz  p_ttest  p_wilcox
+   ADM      33 -0.4325561 0.95629 -0.771642 -0.093471  0.67817 -0.4523275 -0.4416426 0.014043 0.0150978
+ DUSP1      33  0.0054048 0.58101 -0.200613  0.211423  0.41204  0.0093024  0.0090827 0.957715 1.0000000
+ IFRD1      33 -0.0344544 0.14335 -0.085286  0.016377  0.10166 -0.2403433 -0.2346659 0.176949 0.1860951
+  ETS2      33 -0.2296195 0.55600 -0.426770 -0.032469  0.39430 -0.4129824 -0.4032269 0.023852 0.0077607
+  TOB1      33  0.1024025 0.43966 -0.053493  0.258298  0.31179  0.2329152  0.2274133 0.190329 0.4317594
+ n_neg     q_bh            status_label
+    23 0.059629 Nominal_only_not_BH_sig
+    15 0.957715                    Null
+    19 0.237911                    Null
+    26 0.059629 Nominal_only_not_BH_sig
+    16 0.237911                    Null 
+
+---------------------------------------------------------------------- 
+GSE57218 元数据前4行 
+---------------------------------------------------------------------- 
+        gsm                      title          c1            c2                c3
+ GSM1380887   cartilage_RAAK_1_Healthy   Sex: Male age (yrs): 16 tissue: cartilage
+ GSM1380888   cartilage_RAAK_2_Healthy Sex: Female age (yrs): 18 tissue: cartilage
+ GSM1380889        cartilage_RAAK_3_OA Sex: Female age (yrs): 78 tissue: cartilage
+ GSM1380890 cartilage_RAAK_3_Preserved Sex: Female age (yrs): 78 tissue: cartilage
+                       c4
+   disease state: Healthy
+   disease state: Healthy
+        disease state: OA
+ disease state: Preserved 
+R7: 识别到完整配对样本数 = 0 (0 对) 
+
+==================== [R8] Katsoula et al. 2024 补充表核验 ==================== 
+[02_Katsoula2024_external_replication.R 关键行]: 
+  L1:  
+  L2: # ============================================================================== 
+  L3: # 02_Katsoula2024_external_replication.R 
+  L4: # ============================================================================== 
+  L5: source("00_setup_and_config.R") 
+  L6:  
+  L7: suppressPackageStartupMessages({ 
+  L8:   library(dplyr) 
+  L9:   library(readxl) 
+  L10: }) 
+  L11:  
+  L12: cat("[02] Auditing Katsoula et al. external replication & eQTL tables...\n") 
+  L13:  
+  L14: xlsx_files <- list.files(PATHS$katsoula_dir, pattern = "\\.xlsx$", full.names = TRUE) 
+  L15: rep_rows <- list() 
+  L16:  
+  L17: for (xf in xlsx_files) { 
+  L18:   if (file.info(xf)$size == 0) next 
+  L19:   sheets <- tryCatch(readxl::excel_sheets(xf), error = function(e) character(0)) 
+  L20:   for (sh in sheets) { 
+  L21:     df <- tryCatch(as.data.frame(readxl::read_excel(xf, sheet = sh)), error = function(e) NULL) 
+  L22:     if (is.null(df) || nrow(df) == 0) next 
+  L23:     gene_cols <- colnames(df)[sapply(df, function(col) any(as.character(col) %in% GENES5, na.rm = TRUE))] 
+  L24:     if (length(gene_cols) > 0) { 
+  L25:       gc <- gene_cols[1] 
+  L26:       sub_df <- df[as.character(df[[gc]]) %in% GENES5, , drop = FALSE] 
+  L27:       sub_df$source_file  <- basename(xf) 
+  L28:       sub_df$source_sheet <- sh 
+  L29:       sub_df$matched_gene <- as.character(sub_df[[gc]]) 
+  L30:       sub_df[] <- lapply(sub_df, as.character) 
+  L31:       rep_rows[[paste0(basename(xf), "_", sh)]] <- sub_df 
+  L32:     } 
+  L33:   } 
+  L34: } 
+  L35:  
+  L36: if (length(rep_rows) > 0) { 
+  L37:   katsoula_rep <- bind_rows(rep_rows) 
+  L38:   write.csv(katsoula_rep, "output/tables/T3a_Katsoula_external_replication.csv", row.names = FALSE) 
+  L39: } 
+  L40:  
+  L41: eqtl_files <- list.files(PATHS$katsoula_eqtl_dir, pattern = "\\.genecis\\.tsv$", full.names = TRUE) 
+  L42: eqtl_rows <- list() 
+  L43: for (ef in eqtl_files) { 
+  L44:   df <- tryCatch(read.delim(ef, check.names = FALSE), error = function(e) NULL) 
+  L45:   if (!is.null(df) && nrow(df) > 0) { 
+  L46:     gcol <- colnames(df)[sapply(df, function(col) any(as.character(col) %in% GENES5, na.rm = TRUE))][1] 
+  L47:     if (!is.na(gcol)) { 
+  L48:       sub_e <- df[as.character(df[[gcol]]) %in% GENES5, , drop = FALSE] 
+  L49:       if (nrow(sub_e) > 0) { 
+  L50:         sub_e$tissue_file <- basename(ef) 
+[R8 异常]: 无法打开'C:\Users\liuha\Desktop\OA\OA_Revision_Analysis\data\katsoula\MOESM8_ESM.xlsx'文件 
+
+==================== [R9] GSE152805 (n = 3 对同膝) 精确配对 t 检验 ==================== 
+
+---------------------------------------------------------------------- 
+R9: 现有表 T3c_GSE152805_same_knee_n3.csv 
+---------------------------------------------------------------------- 
+                item n_pairs mean_diff sd_diff    ci_lo    ci_hi ci_width cohen_dz hedges_gz  p_ttest
+                 ADM       3  -1.75088 1.07047 -4.41008  0.90833  5.31841 -1.63561  -0.93463 0.105287
+               DUSP1       3  -0.49142 0.63585 -2.07097  1.08812  3.15909 -0.77285  -0.44163 0.312569
+               IFRD1       3  -0.85243 0.20268 -1.35591 -0.34895  1.00696 -4.20583  -2.40333 0.018328
+                ETS2       3  -1.06190 0.23296 -1.64061 -0.48320  1.15741 -4.55831  -2.60475 0.015666
+                TOB1       3  -1.19052 0.61538 -2.71921  0.33818  3.05739 -1.93460  -1.10548 0.078694
+ Module_WithinDonorZ       3  -0.43637 0.19092 -0.91064  0.03790  0.94854 -2.28563  -1.30607 0.058284
+ p_wilcox n_neg
+  0.18145     3
+  0.42268     2
+  0.18145     3
+  0.18145     3
+  0.18145     3
+  0.18145     3 
+
+====================================================================== 
+R1 - R11 全部核验完成! 文件保存于: C:\Users\liuha\Desktop\OA\OA_Revision_Analysis\output\audit_R1_R11 
+====================================================================== 

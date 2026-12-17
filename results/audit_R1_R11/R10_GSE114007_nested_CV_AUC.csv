@@ -1,0 +1,4 @@
+"Model_Specification","Mean_CV_AUC","SD_CV_AUC","CI95_lo","CI95_hi"
+"Covariates_Only (age + sex + platform, in-fold)",0.883333333333333,0.0437306777740282,0.792118055555556,0.9396875
+"Strict_InFold_Residualized_5Gene_Score (direct score)",0.744055555555556,0.0153726013552679,0.719444444444444,0.773680555555555
+"Strict_InFold_Residualized_5Gene_Score (logistic fit)",0.74375,0.0162565276537773,0.712430555555556,0.770902777777778

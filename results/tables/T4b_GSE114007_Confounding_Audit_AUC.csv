@@ -1,0 +1,5 @@
+"model","auc","ci_lo","ci_hi","cv_auc_mean","cv_auc_sd","note"
+"Covariates_only (age+sex+platform)",0.973611111111111,0.935276817830209,1,0.895791666666667,0.0454923697298937,"Age-status r = 0.82; Max VIF = 3.16 (status=3.02, age=3.16); DeLong vs resid P = 0.023"
+"Residualized_5gene_score",0.75,0.57622505692287,0.92377494307713,0.738416666666667,0.00898633975999573,"Signal after stripping age/sex/platform"
+"Raw_5gene_score",1,1,1,0.999527777777778,0.00125194698102482,"Unadjusted (confounded by age)"
+"Full_model_overfit",1,NA,NA,NA,NA,"Severe overfitting (n=38)"

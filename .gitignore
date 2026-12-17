@@ -1,0 +1,20 @@
+# data (download from GEO; see README)
+data/
+data_cache/
+*.RData
+*.rds
+*.h5ad
+*.npz
+*.tar.gz
+
+# dependencies / generated downloads
+renv/library/
+.Rhistory
+.RData
+.DS_Store
+
+# local backups
+_old_folders_backup/
+*.bak*
+*_bak*
+*nolog2_check*
